@@ -13,6 +13,8 @@ import matplotlib.pyplot as plt
 import scipy
 import datetime
 import code
+import matplotlib
+from scipy.interpolate import interp1d
 
 # Import seismo external stuff
 import obspy
@@ -20,8 +22,6 @@ import spectrum
 
 # Import J. personnal modules
 #import general # NOW UNUSED
-import graphical
-import seisproc
 
 # for plotting
 import matplotlib.pyplot as plt
@@ -1055,7 +1055,7 @@ class PhaseCoherence(object):
         p=plt.axes()
         iplt=np.arange(0,self.xct.shape[1])
         Ns=len(iplt)
-        cols=graphical.colors(Ns)
+        cols=colors(Ns)
         h=[]
         for k in range(0,Ns):
             hh,=p.plot(self.freq,np.abs(self.xct[:,iplt[k]]),color=cols[k])
@@ -1871,7 +1871,7 @@ class PhaseCoherence(object):
         amp=0.5
 
         h=[]
-        cols=graphical.colors(len(st))
+        cols=colors(len(st))
         for k in range(0,len(st)):
             tr=st[k].copy()
             tref=tr.stats.starttime+tr.stats[pk]
@@ -1886,3 +1886,37 @@ class PhaseCoherence(object):
         p.set_yticks([])
 
         return h
+
+
+def colors(N, lgt=False):
+    """Return an ordered palette of N colors, interpolating when N > 7."""
+    if N < 0:
+        raise ValueError("N must be non-negative")
+
+    if lgt:
+        red, blue, yellow = 'darksalmon', 'lightsteelblue', 'palegoldenrod'
+        green, pink, violet, orange = 'lightgreen', 'lightpink', 'thistle', 'navajowhite'
+    else:
+        red, blue, yellow = 'firebrick', 'darkblue', 'darkgoldenrod'
+        green, pink, violet, orange = 'darkgreen', 'deeppink', 'darkviolet', 'orange'
+
+    palettes = {
+        0: [],
+        1: [red],
+        2: [red, blue],
+        3: [red, yellow, blue],
+        4: [red, yellow, green, blue],
+        5: [red, orange, yellow, green, blue],
+        6: [red, orange, yellow, green, blue, violet],
+        7: [pink, red, orange, yellow, green, blue, violet],
+    }
+    if N <= 7:
+        return palettes[N]
+
+    base = np.asarray([matplotlib.colors.to_rgb(c) for c in palettes[7]])
+    old_x = np.linspace(0.0, 1.0, len(base))
+    new_x = np.linspace(0.0, 1.0, N)
+    rgb = np.column_stack([
+        interp1d(old_x, base[:, channel])(new_x) for channel in range(3)
+    ])
+    return [tuple(color) for color in rgb]
